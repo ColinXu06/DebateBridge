@@ -1,6 +1,7 @@
 "use client";
 
 import type { Coach } from "@/lib/types";
+import { experienceLabel } from "@/lib/types";
 import {
   IconFlag,
   IconClock,
@@ -44,7 +45,7 @@ export function CoachCard({
               {coach.name}
             </p>
             <p className="text-xs text-black/50 dark:text-white/50">
-              {coach.formats.join(" · ")}
+              Public Forum
             </p>
           </div>
         </div>
@@ -66,7 +67,7 @@ export function CoachCard({
         </span>
         <span className="flex items-center gap-1">
           <IconCalendar size={13} />
-          {coach.years_experience}yr
+          {experienceLabel(coach)}
         </span>
       </div>
     </button>

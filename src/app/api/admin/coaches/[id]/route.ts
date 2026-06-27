@@ -17,10 +17,10 @@ export async function PATCH(
   // column writes if the request body ever contains unexpected keys.
   const allowedFields = [
     "name",
-    "formats",
     "price",
     "price_unit",
-    "years_experience",
+    "experience_level",
+    "experience_years",
     "record_wins",
     "record_losses",
     "response_time",

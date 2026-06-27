@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-client";
-import { FORMAT_OPTIONS } from "@/lib/types";
+import type { ExperienceLevel } from "@/lib/types";
 
 export default function NewCoachPage() {
   const [submitting, setSubmitting] = useState(false);
@@ -10,10 +10,10 @@ export default function NewCoachPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
-  const [formats, setFormats] = useState<string[]>([]);
   const [price, setPrice] = useState("");
   const [priceUnit, setPriceUnit] = useState("hr");
-  const [years, setYears] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>("years");
+  const [experienceYears, setExperienceYears] = useState("");
   const [wins, setWins] = useState("");
   const [losses, setLosses] = useState("");
   const [responseTime, setResponseTime] = useState("");
@@ -21,18 +21,16 @@ export default function NewCoachPage() {
   const [bio, setBio] = useState("");
   const [email, setEmail] = useState("");
 
-  function toggleFormat(f: string) {
-    setFormats((prev) =>
-      prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]
-    );
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (!name || formats.length === 0 || !price || !email) {
-      setError("Name, at least one format, price, and email are required.");
+    if (!name || !price || !email) {
+      setError("Name, price, and email are required.");
+      return;
+    }
+    if (experienceLevel === "years" && !experienceYears) {
+      setError("Enter your number of years coaching, or pick First-year / High schooler instead.");
       return;
     }
 
@@ -40,10 +38,10 @@ export default function NewCoachPage() {
     const supabase = createClient();
     const { error: insertError } = await supabase.from("coaches").insert({
       name,
-      formats,
       price: Number(price),
       price_unit: priceUnit,
-      years_experience: Number(years) || 0,
+      experience_level: experienceLevel,
+      experience_years: experienceLevel === "years" ? Number(experienceYears) || 0 : 0,
       record_wins: Number(wins) || 0,
       record_losses: Number(losses) || 0,
       response_time: responseTime || "Varies",
@@ -82,7 +80,8 @@ export default function NewCoachPage() {
     <main className="mx-auto max-w-xl px-4 py-10">
       <h1 className="mb-1 text-2xl font-medium">List yourself as a coach</h1>
       <p className="mb-6 text-sm text-black/50 dark:text-white/50">
-        Listings are reviewed before they go live, usually within a day.
+        Public Forum coaching only, for now. Listings are reviewed before they
+        go live, usually within a day.
       </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -94,26 +93,6 @@ export default function NewCoachPage() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Your full name"
           />
-        </div>
-
-        <div>
-          <label className={labelClass}>Formats you coach</label>
-          <div className="flex flex-wrap gap-2">
-            {FORMAT_OPTIONS.map((f) => (
-              <button
-                type="button"
-                key={f}
-                onClick={() => toggleFormat(f)}
-                className={`rounded-lg border px-3 py-1.5 text-sm ${
-                  formats.includes(f)
-                    ? "border-blue-500 bg-blue-500/10"
-                    : "border-black/10 dark:border-white/10"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -141,17 +120,43 @@ export default function NewCoachPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div>
-            <label className={labelClass}>Years coaching</label>
+        <div>
+          <label className={labelClass}>Experience</label>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["first_year", "First-year"],
+                ["high_schooler", "High schooler"],
+                ["years", "Years of experience"],
+              ] as [ExperienceLevel, string][]
+            ).map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                onClick={() => setExperienceLevel(value)}
+                className={`rounded-lg border px-3 py-1.5 text-sm ${
+                  experienceLevel === value
+                    ? "border-blue-500 bg-blue-500/10"
+                    : "border-black/10 dark:border-white/10"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {experienceLevel === "years" && (
             <input
-              className={inputClass}
+              className={`${inputClass} mt-2`}
               type="number"
               min="0"
-              value={years}
-              onChange={(e) => setYears(e.target.value)}
+              value={experienceYears}
+              onChange={(e) => setExperienceYears(e.target.value)}
+              placeholder="Number of years coaching"
             />
-          </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={labelClass}>Wins</label>
             <input
@@ -214,6 +219,9 @@ export default function NewCoachPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
           />
+          <p className="mt-1 text-xs text-black/40 dark:text-white/40">
+            This is what debaters will see and use to reach you.
+          </p>
         </div>
 
         {error && <p className="text-sm text-red-500">{error}</p>}

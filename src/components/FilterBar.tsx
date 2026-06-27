@@ -1,22 +1,22 @@
 "use client";
 
-import { FORMAT_OPTIONS } from "@/lib/types";
-
-export type SortKey = "rank" | "price-low" | "response";
-export type PriceRange = "" | "0-50" | "50-90" | "90-999";
+export type SortKey = "rank" | "price-low" | "response" | "experience";
+export type ExperienceFilter = "" | "first_year" | "high_schooler" | "years";
 
 export function FilterBar({
-  format,
-  setFormat,
-  price,
-  setPrice,
+  experience,
+  setExperience,
+  priceMax,
+  setPriceMax,
+  priceCeiling,
   sort,
   setSort,
 }: {
-  format: string;
-  setFormat: (v: string) => void;
-  price: PriceRange;
-  setPrice: (v: PriceRange) => void;
+  experience: ExperienceFilter;
+  setExperience: (v: ExperienceFilter) => void;
+  priceMax: number;
+  setPriceMax: (v: number) => void;
+  priceCeiling: number;
   sort: SortKey;
   setSort: (v: SortKey) => void;
 }) {
@@ -24,40 +24,48 @@ export function FilterBar({
     "flex-1 min-w-[140px] rounded-lg border border-black/10 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-black";
 
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
-      <select
-        className={selectClass}
-        value={format}
-        onChange={(e) => setFormat(e.target.value)}
-      >
-        <option value="">Any format</option>
-        {FORMAT_OPTIONS.map((f) => (
-          <option key={f} value={f}>
-            {f}
-          </option>
-        ))}
-      </select>
+    <div className="mb-4 flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <select
+          className={selectClass}
+          value={experience}
+          onChange={(e) => setExperience(e.target.value as ExperienceFilter)}
+        >
+          <option value="">Any experience</option>
+          <option value="first_year">First-year</option>
+          <option value="high_schooler">High schooler</option>
+          <option value="years">By years</option>
+        </select>
 
-      <select
-        className={selectClass}
-        value={price}
-        onChange={(e) => setPrice(e.target.value as PriceRange)}
-      >
-        <option value="">Any price</option>
-        <option value="0-50">$0 - $50/hr</option>
-        <option value="50-90">$50 - $90/hr</option>
-        <option value="90-999">$90+/hr</option>
-      </select>
+        <select
+          className={selectClass}
+          value={sort}
+          onChange={(e) => setSort(e.target.value as SortKey)}
+        >
+          <option value="rank">Sort: top record</option>
+          <option value="price-low">Sort: price low to high</option>
+          <option value="response">Sort: fastest response</option>
+          <option value="experience">Sort: most experienced</option>
+        </select>
+      </div>
 
-      <select
-        className={selectClass}
-        value={sort}
-        onChange={(e) => setSort(e.target.value as SortKey)}
-      >
-        <option value="rank">Sort: top record</option>
-        <option value="price-low">Sort: price low to high</option>
-        <option value="response">Sort: fastest response</option>
-      </select>
+      <div className="rounded-lg border border-black/10 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-black">
+        <div className="mb-1.5 flex items-center justify-between text-xs text-black/50 dark:text-white/50">
+          <span>Max price</span>
+          <span className="font-mono">
+            {priceMax >= priceCeiling ? `$${priceCeiling}+/hr` : `up to $${priceMax}/hr`}
+          </span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={priceCeiling}
+          step={5}
+          value={priceMax}
+          onChange={(e) => setPriceMax(Number(e.target.value))}
+          className="w-full accent-blue-500"
+        />
+      </div>
     </div>
   );
 }

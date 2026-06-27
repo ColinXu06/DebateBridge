@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Coach } from "@/lib/types";
-import { FORMAT_OPTIONS } from "@/lib/types";
+import type { Coach, ExperienceLevel } from "@/lib/types";
+import { experienceLabel } from "@/lib/types";
 
 export function EditableCoachRow({
   coach,
@@ -34,15 +34,6 @@ export function EditableCoachRow({
 
   function setField<K extends keyof Coach>(key: K, value: Coach[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
-  }
-
-  function toggleFormat(f: string) {
-    setField(
-      "formats",
-      draft.formats.includes(f)
-        ? draft.formats.filter((x) => x !== f)
-        : [...draft.formats, f]
-    );
   }
 
   const statusColors: Record<string, string> = {
@@ -107,7 +98,7 @@ export function EditableCoachRow({
 
       {!editing && (
         <p className="mt-2 text-sm text-black/50 dark:text-white/50">
-          {coach.formats.join(" · ")} · ${coach.price}/{coach.price_unit} ·{" "}
+          ${coach.price}/{coach.price_unit} · {experienceLabel(coach)} ·{" "}
           {coach.record_wins}-{coach.record_losses} · {coach.contact_email}
         </p>
       )}
@@ -121,26 +112,6 @@ export function EditableCoachRow({
               value={draft.name}
               onChange={(e) => setField("name", e.target.value)}
             />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs text-black/50">Formats</label>
-            <div className="flex flex-wrap gap-1.5">
-              {FORMAT_OPTIONS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => toggleFormat(f)}
-                  className={`rounded-md border px-2 py-1 text-xs ${
-                    draft.formats.includes(f)
-                      ? "border-blue-500 bg-blue-500/10"
-                      : "border-black/10 dark:border-white/10"
-                  }`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -166,18 +137,46 @@ export function EditableCoachRow({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="mb-1 block text-xs text-black/50">Years</label>
+          <div>
+            <label className="mb-1 block text-xs text-black/50">
+              Experience
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["first_year", "First-year"],
+                  ["high_schooler", "High schooler"],
+                  ["years", "Years"],
+                ] as [ExperienceLevel, string][]
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setField("experience_level", value)}
+                  className={`rounded-md border px-2 py-1 text-xs ${
+                    draft.experience_level === value
+                      ? "border-blue-500 bg-blue-500/10"
+                      : "border-black/10 dark:border-white/10"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {draft.experience_level === "years" && (
               <input
                 type="number"
-                className={inputClass}
-                value={draft.years_experience}
+                className={`${inputClass} mt-1.5`}
+                value={draft.experience_years}
                 onChange={(e) =>
-                  setField("years_experience", Number(e.target.value))
+                  setField("experience_years", Number(e.target.value))
                 }
+                placeholder="Years"
               />
-            </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="mb-1 block text-xs text-black/50">Wins</label>
               <input
@@ -246,10 +245,10 @@ export function EditableCoachRow({
             onClick={() =>
               callApi("PATCH", {
                 name: draft.name,
-                formats: draft.formats,
                 price: draft.price,
                 price_unit: draft.price_unit,
-                years_experience: draft.years_experience,
+                experience_level: draft.experience_level,
+                experience_years: draft.experience_years,
                 record_wins: draft.record_wins,
                 record_losses: draft.record_losses,
                 response_time: draft.response_time,

@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-client";
 import type { Coach } from "@/lib/types";
+import { experienceSortValue } from "@/lib/types";
 import { CoachCard, CoachDetail, winRate } from "@/components/CoachCard";
-import { FilterBar, type SortKey, type PriceRange } from "@/components/FilterBar";
+import { FilterBar, type SortKey, type ExperienceFilter } from "@/components/FilterBar";
+
+const DEFAULT_PRICE_CEILING = 150;
 
 function parseResponseHours(text: string): number {
   // Pulls the first number out of strings like "~2 hrs" or "~1 day" for sorting.
@@ -19,10 +22,14 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [format, setFormat] = useState("");
-  const [price, setPrice] = useState<PriceRange>("");
+  const [experience, setExperience] = useState<ExperienceFilter>("");
   const [sort, setSort] = useState<SortKey>("rank");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // The slider's max is driven by the highest price actually listed, so it
+  // stays useful as listings come and go rather than being hardcoded.
+  const [priceCeiling, setPriceCeiling] = useState(DEFAULT_PRICE_CEILING);
+  const [priceMax, setPriceMax] = useState(DEFAULT_PRICE_CEILING);
 
   useEffect(() => {
     const supabase = createClient();
@@ -34,8 +41,15 @@ export default function HomePage() {
         if (error) {
           setError(error.message);
         } else {
-          setCoaches(data ?? []);
-          if (data && data.length > 0) setSelectedId(data[0].id);
+          const list = data ?? [];
+          setCoaches(list);
+          if (list.length > 0) {
+            setSelectedId(list[0].id);
+            const maxPrice = Math.max(...list.map((c) => c.price));
+            const ceiling = Math.max(DEFAULT_PRICE_CEILING, Math.ceil(maxPrice / 10) * 10);
+            setPriceCeiling(ceiling);
+            setPriceMax(ceiling);
+          }
         }
         setLoading(false);
       });
@@ -43,13 +57,9 @@ export default function HomePage() {
 
   const filtered = useMemo(() => {
     let list = coaches.filter((c) => {
-      const matchesFormat = !format || c.formats.includes(format);
-      const matchesPrice = (() => {
-        if (!price) return true;
-        const [lo, hi] = price.split("-").map(Number);
-        return c.price >= lo && c.price <= hi;
-      })();
-      return matchesFormat && matchesPrice;
+      const matchesExperience = !experience || c.experience_level === experience;
+      const matchesPrice = priceMax >= priceCeiling || c.price <= priceMax;
+      return matchesExperience && matchesPrice;
     });
 
     if (sort === "price-low") {
@@ -57,6 +67,10 @@ export default function HomePage() {
     } else if (sort === "response") {
       list = [...list].sort(
         (a, b) => parseResponseHours(a.response_time) - parseResponseHours(b.response_time)
+      );
+    } else if (sort === "experience") {
+      list = [...list].sort(
+        (a, b) => experienceSortValue(b) - experienceSortValue(a)
       );
     } else {
       list = [...list].sort(
@@ -66,13 +80,13 @@ export default function HomePage() {
       );
     }
     return list;
-  }, [coaches, format, price, sort]);
+  }, [coaches, experience, priceMax, priceCeiling, sort]);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-medium">Find a coach</h1>
+          <h1 className="text-2xl font-medium">Find a Public Forum coach</h1>
           <p className="text-sm text-black/50 dark:text-white/50">
             Listings update live as coaches set their hours
           </p>
@@ -86,10 +100,11 @@ export default function HomePage() {
       </div>
 
       <FilterBar
-        format={format}
-        setFormat={setFormat}
-        price={price}
-        setPrice={setPrice}
+        experience={experience}
+        setExperience={setExperience}
+        priceMax={priceMax}
+        setPriceMax={setPriceMax}
+        priceCeiling={priceCeiling}
         sort={sort}
         setSort={setSort}
       />
